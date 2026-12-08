@@ -95,12 +95,14 @@ export class GisPostgreSQLPersistence implements InterfaceGisRepository {
                   'cadastral_key', a.clave_catastral,
                   'supplied_by_tank', i.nombre,
                   'supplier_type', cti.codigo,
+                  'sector_id', af.sector_id,
                   'color_marker', '#0000FF'
               )
           ) AS feature
           FROM public.acometida a
           JOIN hidraulica.acometida_fuente af ON a.acometida_id = af.acometida_id
-          JOIN hidraulica.instalacion i ON af.instalacion_id = i.id
+          LEFT JOIN hidraulica.sector_hidrometrico sh ON af.sector_id = sh.id
+          JOIN hidraulica.instalacion i ON i.id = COALESCE(af.instalacion_id, sh.instalacion_id)
           JOIN hidraulica.cat_tipo_instalacion cti ON i.tipo_id = cti.id
           WHERE af.es_activa = true AND a.coordenadas IS NOT NULL
 
@@ -121,10 +123,54 @@ export class GisPostgreSQLPersistence implements InterfaceGisRepository {
           ) AS feature
           FROM public.acometida a
           JOIN hidraulica.acometida_fuente af ON a.acometida_id = af.acometida_id
-          JOIN hidraulica.instalacion i ON af.instalacion_id = i.id
+          LEFT JOIN hidraulica.sector_hidrometrico sh ON af.sector_id = sh.id
+          JOIN hidraulica.instalacion i ON i.id = COALESCE(af.instalacion_id, sh.instalacion_id)
           WHERE af.es_activa = true 
             AND a.coordenadas IS NOT NULL 
             AND i.coordenadas IS NOT NULL
+
+          UNION ALL
+
+          -- ==========================================
+          -- 5. HYDRAULIC SECTORS / COVERAGE POLYGONS (hidraulica.sector_hidrometrico)
+          --    Usa to_jsonb(s) para campos opcionales (color_hex, descripcion) garantizando
+          --    cero fallos incluso antes de aplicar columnas extendidas en BD.
+          -- ==========================================
+          SELECT jsonb_build_object(
+              'type',       'Feature',
+              'id',         'sector_' || s.id,
+              'geometry',   ST_AsGeoJSON(s.poligono_zona)::jsonb,
+              'properties', jsonb_build_object(
+                  'node_type', 'HYDRAULIC_SECTOR',
+                  'sector_id', s.id,
+                  'code', s.codigo,
+                  'name', s.nombre,
+                  'facility_type', 'Sector Hidráulico (DMA)',
+                  'supplied_by_tank', i.nombre,
+                  'supplier_type', cti.codigo,
+                  'source', i.nombre,
+                  'source_code', i.codigo,
+                  'description', NULLIF(TRIM(COALESCE(to_jsonb(s)->>'descripcion', '')), ''),
+                  'estimated_population', s.poblacion_estimada,
+                  'endowment_l_hab_day', s.dotacion_l_hab_dia,
+                  'area_hectares', ROUND((ST_Area(s.poligono_zona::geography) / 10000.0)::numeric, 2),
+                  'active_connections_count', COALESCE((
+                      SELECT COUNT(*)::integer
+                      FROM hidraulica.acometida_fuente af_sec
+                      WHERE af_sec.es_activa = true
+                        AND af_sec.sector_id = s.id
+                  ), 0),
+                  'color_marker', COALESCE(
+                      NULLIF(TRIM(COALESCE(to_jsonb(s)->>'color_hex', '')), ''),
+                      '#06B6D4'
+                  )
+              )
+          ) AS feature
+          FROM hidraulica.sector_hidrometrico s
+          LEFT JOIN hidraulica.instalacion i ON s.instalacion_id = i.id
+          LEFT JOIN hidraulica.cat_tipo_instalacion cti ON i.tipo_id = cti.id
+          WHERE COALESCE(s.activo, true) = true
+            AND s.poligono_zona IS NOT NULL
       ) AS features;
     `;
 

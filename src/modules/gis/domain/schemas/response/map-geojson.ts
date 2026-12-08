@@ -1,4 +1,8 @@
-export type GeoJsonCoordinates = number[] | number[][] | number[][][];
+export type GeoJsonCoordinates =
+  | number[]
+  | number[][]
+  | number[][][]
+  | number[][][][];
 
 export interface GeoJsonGeometry {
   type:
@@ -17,6 +21,7 @@ export interface GeoJsonFeatureProperties {
     | 'CONNECTION'
     | 'VIRTUAL_LINK'
     | 'TRANSMISSION_LINK'
+    | 'HYDRAULIC_SECTOR'
     | 'BOMBEO'
     | 'PLANTA'
     | 'TANQUE'
@@ -39,6 +44,12 @@ export interface GeoJsonFeatureProperties {
   pipelineMaterial?: string;
   pipelineDiameterMm?: number;
   distanceInMeters?: number;
+  sectorId?: number;
+  description?: string;
+  estimatedPopulation?: number;
+  endowmentLHabDay?: number;
+  areaHectares?: number;
+  activeConnectionsCount?: number;
 }
 
 export interface GeoJsonFeature {

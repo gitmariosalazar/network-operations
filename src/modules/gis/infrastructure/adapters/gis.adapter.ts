@@ -5,6 +5,16 @@ import { ScadaTelemetryResponse } from '../../domain/schemas/response/scada-tele
 import { ScadaTelemetrySqlResult } from '../interfaces/scada-telemetry.sql.result';
 
 export class GisAdapter {
+  private static toOptionalNumber(
+    value: number | string | null | undefined,
+  ): number | undefined {
+    if (value === null || value === undefined || value === '') {
+      return undefined;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
   static toResponse(sqlResult: MapGeojsonSqlResult): MapGeojsonResponse {
     return {
       type: sqlResult.type,
@@ -32,12 +42,24 @@ export class GisAdapter {
           destinationCode: feature.properties.destination_code,
           destinationType: feature.properties.destination_type,
           pipelineMaterial: feature.properties.pipeline_material,
-          pipelineDiameterMm: feature.properties.pipeline_diameter_mm
-            ? Number(feature.properties.pipeline_diameter_mm)
-            : undefined,
-          distanceInMeters: feature.properties.distance_meters
-            ? Number(feature.properties.distance_meters)
-            : undefined,
+          pipelineDiameterMm: this.toOptionalNumber(
+            feature.properties.pipeline_diameter_mm,
+          ),
+          distanceInMeters: this.toOptionalNumber(
+            feature.properties.distance_meters,
+          ),
+          sectorId: this.toOptionalNumber(feature.properties.sector_id),
+          description: feature.properties.description ?? undefined,
+          estimatedPopulation: this.toOptionalNumber(
+            feature.properties.estimated_population,
+          ),
+          endowmentLHabDay: this.toOptionalNumber(
+            feature.properties.endowment_l_hab_day,
+          ),
+          areaHectares: this.toOptionalNumber(feature.properties.area_hectares),
+          activeConnectionsCount: this.toOptionalNumber(
+            feature.properties.active_connections_count,
+          ),
         },
       })),
     };

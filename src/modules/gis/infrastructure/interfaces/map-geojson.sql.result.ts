@@ -1,4 +1,8 @@
-export type GeoJsonCoordinates = number[] | number[][] | number[][][];
+export type GeoJsonCoordinates =
+  | number[]
+  | number[][]
+  | number[][][]
+  | number[][][][];
 
 export interface GeoJsonGeometrySqlResult {
   type:
@@ -28,8 +32,14 @@ export interface GeoJsonFeaturePropertiesSqlResult {
   destination_code?: string;
   destination_type?: string;
   pipeline_material?: string;
-  pipeline_diameter_mm?: number;
-  distance_meters?: number;
+  pipeline_diameter_mm?: number | string | null;
+  distance_meters?: number | string | null;
+  sector_id?: number | string | null;
+  description?: string | null;
+  estimated_population?: number | string | null;
+  endowment_l_hab_day?: number | string | null;
+  area_hectares?: number | string | null;
+  active_connections_count?: number | string | null;
 }
 
 export interface GeoJsonFeatureSqlResult {
